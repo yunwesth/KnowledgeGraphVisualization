@@ -1,0 +1,32 @@
+## fulltext index state
+   {'name': 'kg_search', 'state': 'ONLINE', 'populationPercent': 100.0}
+## constraints
+   {'n': 13}
+## standard SL.2.3 (code, name, grade, jurisdiction)
+   {'code': 'SL.2.3', 'descr': 'Ask and answer questions about what a speaker says in order to clarify', 'grade': ['2'], 'j': 'New Mexico'}
+   {'code': 'SL.2.3', 'descr': 'Ask and answer questions about what a speaker says in order to clarify', 'grade': ['2'], 'j': 'Connecticut'}
+   {'code': 'SL.2.3', 'descr': 'Ask and answer questions about what a speaker says in order to clarify', 'grade': ['2'], 'j': 'Rhode Island'}
+## learning components supporting one SL.2.3
+   {'supporting_components': 0, 'sample': []}
+## children of the 1299-child item
+   {'name': None, 'type': 'Grade Level', 'kids': 71}
+## buildsTowards sample
+   {'from_code': '8.F.B.4', 'from_grade': ['8'], 'to_code': 'HSS-ID.C.7', 'to_grade': ['9', '10', '11', '12']}
+   {'from_code': 'HSF-IF.A.1', 'from_grade': ['9', '10', '11', '12'], 'to_code': 'HSF-IF.C.7.c', 'to_grade': ['9', '10', '11', '12']}
+   {'from_code': '8.EE.C.8', 'from_grade': ['8'], 'to_code': 'HSA-REI.C.7', 'to_grade': ['9', '10', '11', '12']}
+## fulltext search 'fractions'
+   {'label': 'Activity', 'text': 'Math Talk: Fractions in Fractions', 'score': 2.73}
+   {'label': 'Activity', 'text': 'Math Talk: Fractions in Fractions', 'score': 2.73}
+   {'label': 'Activity', 'text': 'Tricky Fractions?', 'score': 2.69}
+## CORRECTED: a standard WITH supporting components
+   {'jurisdiction': 'Wyoming', 'code': 'SL.2.3', 'supporting_components': 30}
+## SL.2.3 across jurisdictions
+   {'copies': 31, 'jurisdictions': 26}
+## CORRECTED: top-5 nodes by total degree (supernode check)
+   {'label': 'StandardsFrameworkItem', 'who': 'HSF-IF.B.4', 'deg': 686}
+   {'label': 'StandardsFrameworkItem', 'who': 'HSF-BF.B.3', 'deg': 566}
+   {'label': 'StandardsFrameworkItem', 'who': 'HSF-IF.A.2', 'deg': 523}
+   {'label': 'StandardsFrameworkItem', 'who': 'HSA-REI.B.4.b', 'deg': 517}
+   {'label': 'StandardsFrameworkItem', 'who': 'HSF-LE.A.2', 'deg': 516}
+## degree percentiles
+   {'p50': 1, 'p99': 32, 'max': 686}

@@ -3,19 +3,18 @@
 Running log for the Learning Commons KG → Neo4j dashboard. Plan: `PLAN.md`. Newest entries first.
 
 ## Current state
-POC 1 (data access) and POC 2 (Neo4j up) PASSED. Data v1.17.0 is in `data/v1.17.0/` (~1 GB). Neo4j 5.26.33 + APOC is running in Docker (container `kg-neo4j`, empty database). No import code yet.
+POCs 1–3 PASSED. Neo4j 5.26.33 + APOC runs in Docker (`kg-neo4j`) holding the **full v1.17.0 graph** (315,434 nodes, 551,058 relationships, 549 MB), verified against the source files. Loader: `pocs/poc3/import_kg.py`; verifier: `pocs/poc3/verify_counts.py`.
 
 ## POC checklist
 - [x] 1. Data access (download JSONL, count by type) — passed 2026-11-11
 - [x] 2. Neo4j up (Docker, Python connect) — passed 2026-11-11
-- [ ] 3. Import (one subset, counts match)
+- [x] 3. Import (full graph, counts match) — passed 2026-11-11
 - [ ] 4. Query (3 Cypher queries)
 - [ ] 5. Visualize (neighborhood graph in Streamlit)
 - [ ] 6. Dashboard shell (counts, search, filter, detail panel)
 
 ## Next steps
-- [ ] Write `docs/POC3-PLAN.md`, then POC 3: import (constraint on `identifier`, batch load nodes then relationships)
-- [ ] Decide import scope: full graph (315k nodes) is feasible; or a slice first
+- [ ] Write `docs/POC4-PLAN.md`, then POC 4: three Cypher queries (standards by grade/domain, learning components behind a standard, prerequisite/progression path)
 
 ## Findings from POC 1
 - Download is open, no login: `https://cdn.learningcommons.org/knowledge-graph/v1.17.0/exports/{nodes,relationships}.jsonl` (367 MB + 626 MB). Gated datasets are NOT included.
@@ -33,6 +32,24 @@ POC 1 (data access) and POC 2 (Neo4j up) PASSED. Data v1.17.0 is in `data/v1.17.
 - `data/` is ~1 GB; not a git repo yet, add `data/` to `.gitignore` if it becomes one.
 
 ## Session history
+### 2026-11-11 — POC 3 planning
+- Committed POC 2 as `3c3607f`. Wrote `docs/POC3-PLAN.md` (full-graph import; constraints first, per-pattern relationship loads, slim relationship properties, idempotent MERGE).
+- Checked property names; all values are strings (5.5M checked), so no nested-value problems.
+- Wrote `pocs/poc3/import_kg.py` (idempotent loader: constraints → nodes by label → relationships by pattern → full-text index `kg_search`; flags `--limit --batch --wipe --keep-rel-props --no-fulltext`) and `pocs/poc3/verify_counts.py` (diffs Neo4j vs files per label and per rel pattern; exits non-zero on mismatch). Both compile; NOT run against Neo4j yet.
+- Dry run 1 (`--limit 10000`): nodes OK (constraints, `gradeLevel` → list `['1']`, booleans stay strings, full-text index created) but **0 relationships** — the first 10k nodes are all Activity/Assessment and their targets weren't loaded. Not a real test of relationships.
+- Added `--sample-stride N` (every Nth relationship + first 3 per pattern, plus the nodes they touch). Dry run 2 (`--wipe --sample-stride 100`): **10,217 nodes, 5,605 relationships, all 33 patterns present**, 6.6 s total; relationship props slimmed to `identifier/dateCreated/dateModified/author`; spot check `LearningComponent -[supports]-> SL.2.3` returns correctly.
+- Fixed: POC 1 shows 33 relationship patterns, not 36 (corrected in `POC3-PLAN.md`); wipe query updated to `CALL (n) {…}` (deprecation warning).
+- (Retracted: an earlier note about a 1,299-child "supernode" was wrong — that came from grouping by a null `statementCode`. See full-graph degree stats below.)
+
+### 2026-11-11 — POC 3: full import (PASSED)
+- `import_kg.py --wipe` on the full v1.17.0 data: **315,434 nodes in 22 s, 551,058 relationships in 20 s, total 42 s** (log: `pocs/poc3/import_log.txt`).
+- `verify_counts.py`: **PASS** — every label and all 33 relationship patterns match the files (`pocs/poc3/verify_result.txt`).
+- Idempotency: re-ran the loader without `--wipe` (29 s) → counts unchanged, PASS again (`verify_result_rerun.txt`).
+- Spot checks (`pocs/poc3/spot_checks.txt`): `kg_search` full-text index ONLINE 100%; 13 constraints; search "fractions" returns Activities; `buildsTowards` returns cross-grade pairs (e.g. 8.F.B.4 → HSS-ID.C.7); Wyoming SL.2.3 has 30 supporting LearningComponents.
+- Degree stats: median 1, p99 32, **max 686** (`HSF-IF.B.4`) — no extreme supernodes; top nodes are high-school math standards. Neighborhood views should still cap at ~50–100 neighbors.
+- Finding: the same `statementCode` appears in many jurisdictions (SL.2.3: 31 copies, 26 jurisdictions) — search/UI must show jurisdiction to disambiguate.
+- Database size on disk: 549 MB. Re-running the loader is safe; `--wipe` for a clean reload.
+
 ### 2026-11-11 — POC 2: Neo4j up (PASSED)
 - Launched Docker Desktop (29.9.2, aarch64). Created `docker-compose.yml` (neo4j:5-community, APOC, heap 1G/2G, pagecache 1G, data in `./neo4j/data`), `.env` (random `NEO4J_PASSWORD`, git-ignored, chmod 600), `.venv` with `neo4j` driver 6.4.1 (works on Python 3.15).
 - `pocs/poc2/connect_test.py write|read|clean` — Bolt connect OK, `RETURN 1`, Neo4j 5.26.33, APOC 5.26.33, wrote a `:Poc2Check` node.

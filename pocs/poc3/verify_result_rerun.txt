@@ -1,0 +1,3 @@
+nodes:         expected 315,434  neo4j 315,434
+relationships: expected 551,058  neo4j 551,058
+RESULT: PASS (all counts match)

@@ -1,0 +1,36 @@
+wiping database ...
+  wiped in 0.3s
+  nodes: 50,000 read (2s)
+  nodes: 100,000 read (5s)
+  nodes: 150,000 read (9s)
+  nodes: 200,000 read (13s)
+  nodes: 250,000 read (16s)
+  nodes: 300,000 read (19s)
+nodes done: 315,434 in 22.0s
+    276818  StandardsFrameworkItem
+     10731  LearningComponent
+      8173  Activity
+      8117  Misconception
+      4516  Assessment
+      2550  Lesson
+      2258  Construct
+      1022  MasteryThreshold
+       764  LessonGrouping
+       266  StandardsFramework
+       198  GuidanceFrameworkItem
+        18  Course
+         3  GuidanceFramework
+  rels: 50,000 read (2s)
+  rels: 100,000 read (3s)
+  rels: 150,000 read (5s)
+  rels: 200,000 read (7s)
+  rels: 250,000 read (8s)
+  rels: 300,000 read (10s)
+  rels: 350,000 read (11s)
+  rels: 400,000 read (13s)
+  rels: 450,000 read (15s)
+  rels: 500,000 read (17s)
+  rels: 550,000 read (18s)
+relationships done: 551,058 in 19.9s
+full-text index kg_search ensured in 0.0s
+TOTAL 42.2s
