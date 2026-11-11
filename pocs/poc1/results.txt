@@ -1,0 +1,71 @@
+NODES total=315434 unique_ids=315434 dup_ids=0
+    276818  StandardsFrameworkItem  (22 property keys)
+     10731  LearningComponent  (11 property keys)
+      8173  Activity  (22 property keys)
+      8117  Misconception  (10 property keys)
+      4516  Assessment  (22 property keys)
+      2550  Lesson  (20 property keys)
+      2258  Construct  (10 property keys)
+      1022  MasteryThreshold  (13 property keys)
+       764  LessonGrouping  (22 property keys)
+       266  StandardsFramework  (17 property keys)
+       198  GuidanceFrameworkItem  (13 property keys)
+        18  Course  (18 property keys)
+         3  GuidanceFramework  (11 property keys)
+
+RELATIONSHIPS total=551058
+    277622  hasChild
+    154124  supports
+     52807  hasEducationalAlignment
+     28271  hasStandardAlignment
+     19294  hinders
+     15944  hasPart
+      1022  hasMasteryThreshold
+       757  buildsTowards
+       472  hasReference
+       284  relatesTo
+       269  hasDependency
+       192  mutuallyExclusiveWith
+
+PATTERNS (source)-[type]->(target)
+    275522  (StandardsFrameworkItem)-[hasChild]->(StandardsFrameworkItem)
+    154124  (LearningComponent)-[supports]->(StandardsFrameworkItem)
+     28271  (StandardsFrameworkItem)-[hasStandardAlignment]->(StandardsFrameworkItem)
+     27397  (Activity)-[hasEducationalAlignment]->(StandardsFrameworkItem)
+     19294  (Misconception)-[hinders]->(Construct)
+      8752  (LessonGrouping)-[hasEducationalAlignment]->(StandardsFrameworkItem)
+      8466  (Lesson)-[hasEducationalAlignment]->(StandardsFrameworkItem)
+      8114  (Lesson)-[hasPart]->(Activity)
+      5160  (Assessment)-[hasEducationalAlignment]->(StandardsFrameworkItem)
+      3613  (Lesson)-[hasPart]->(Assessment)
+      3032  (Course)-[hasEducationalAlignment]->(StandardsFrameworkItem)
+      2550  (LessonGrouping)-[hasPart]->(Lesson)
+      1902  (StandardsFramework)-[hasChild]->(StandardsFrameworkItem)
+       903  (LessonGrouping)-[hasPart]->(Assessment)
+       757  (StandardsFrameworkItem)-[buildsTowards]->(StandardsFrameworkItem)
+       712  (LearningComponent)-[hasMasteryThreshold]->(MasteryThreshold)
+       613  (LessonGrouping)-[hasPart]->(LessonGrouping)
+       310  (StandardsFrameworkItem)-[hasMasteryThreshold]->(MasteryThreshold)
+       284  (StandardsFrameworkItem)-[relatesTo]->(StandardsFrameworkItem)
+       269  (LessonGrouping)-[hasDependency]->(LessonGrouping)
+       260  (Lesson)-[hasReference]->(Lesson)
+       192  (Assessment)-[mutuallyExclusiveWith]->(Assessment)
+       183  (GuidanceFrameworkItem)-[hasChild]->(GuidanceFrameworkItem)
+       151  (Course)-[hasPart]->(LessonGrouping)
+        58  (Activity)-[hasReference]->(Lesson)
+        56  (Lesson)-[hasReference]->(Activity)
+        44  (Lesson)-[hasReference]->(Assessment)
+        44  (Assessment)-[hasReference]->(Lesson)
+        15  (GuidanceFramework)-[hasChild]->(GuidanceFrameworkItem)
+         4  (LessonGrouping)-[hasReference]->(Assessment)
+         4  (Assessment)-[hasReference]->(LessonGrouping)
+         1  (Lesson)-[hasReference]->(LessonGrouping)
+         1  (LessonGrouping)-[hasReference]->(Lesson)
+
+KEY MODES (sourceEntityKey, targetEntityKey)
+    305681  ('caseIdentifierUUID', 'caseIdentifierUUID')
+    206931  ('identifier', 'caseIdentifierUUID')
+     38136  ('identifier', 'identifier')
+       310  ('caseIdentifierUUID', 'identifier')
+
+DANGLING: source_identifier not in nodes=0, target_identifier not in nodes=0

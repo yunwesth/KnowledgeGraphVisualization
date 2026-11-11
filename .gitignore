@@ -1,0 +1,8 @@
+data/
+ECC/
+.env
+neo4j/
+.venv/
+__pycache__/
+.DS_Store
+.claude/settings.local.json

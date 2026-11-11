@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "ecc": {
+      "source": {
+        "source": "directory",
+        "path": "/Users/yunwesth/LearningCommonsVisualization/ECC"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "ecc@ecc": true
+  }
+}
