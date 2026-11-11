@@ -6,10 +6,10 @@ Project directory (currently empty — no source files yet). Hand-written guidan
 ## Progress log
 
 ### Current state
-Goal: Neo4j + Streamlit MVP dashboard for the Learning Commons Knowledge Graph. Plan in `docs/PLAN.md`, detailed log in `docs/PROGRESS.md` (user asked for that file). POC 1 (data access) passed: v1.17.0 JSONL in `data/v1.17.0/` (315k nodes, 551k rels). Next: POC 2 (Neo4j in Docker). ECC is installed project-scope only (`.claude/settings.json`; marketplace source is the local `ECC/` clone, so don't delete `ECC/`). Global ECC install was removed. Run `/reload-plugins` or restart to activate; 2 ECC userConfig options still unset (`/plugin configure ecc@ecc`).
+Goal: Neo4j + Streamlit MVP dashboard for the Learning Commons Knowledge Graph. Plan in `docs/PLAN.md`, detailed log in `docs/PROGRESS.md` (user asked for that file). POC 1 (data access) passed: v1.17.0 JSONL in `data/v1.17.0/` (315k nodes, 551k rels). POC 2 passed: Neo4j 5.26 + APOC running via `docker compose up -d` (password in git-ignored `.env`; `set -a; . ./.env; set +a` before Python scripts; `.venv` has the `neo4j` driver). Next: POC 3 (import). ECC is installed project-scope only (`.claude/settings.json`; marketplace source is the local `ECC/` clone, so don't delete `ECC/`). Global ECC install was removed. Run `/reload-plugins` or restart to activate; 2 ECC userConfig options still unset (`/plugin configure ecc@ecc`).
 
 ### Next steps
-- [ ] POC 2: Neo4j up, then POC 3 import (see `docs/PLAN.md`)
+- [ ] POC 3 import (write `docs/POC3-PLAN.md` first; see `docs/PLAN.md`)
 
 ### Gotchas / blockers
 - Import on node `identifier`; relationship `*EntityKey` hints vary but endpoints all resolve (see `docs/PROGRESS.md`).

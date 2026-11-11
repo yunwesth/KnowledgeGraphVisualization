@@ -3,20 +3,19 @@
 Running log for the Learning Commons KG → Neo4j dashboard. Plan: `PLAN.md`. Newest entries first.
 
 ## Current state
-POC 1 (data access) PASSED. Data v1.17.0 is downloaded to `data/v1.17.0/` (~1 GB). Neo4j not started yet; no import code yet.
+POC 1 (data access) and POC 2 (Neo4j up) PASSED. Data v1.17.0 is in `data/v1.17.0/` (~1 GB). Neo4j 5.26.33 + APOC is running in Docker (container `kg-neo4j`, empty database). No import code yet.
 
 ## POC checklist
 - [x] 1. Data access (download JSONL, count by type) — passed 2026-11-11
-- [ ] 2. Neo4j up (Docker, Python connect)
+- [x] 2. Neo4j up (Docker, Python connect) — passed 2026-11-11
 - [ ] 3. Import (one subset, counts match)
 - [ ] 4. Query (3 Cypher queries)
 - [ ] 5. Visualize (neighborhood graph in Streamlit)
 - [ ] 6. Dashboard shell (counts, search, filter, detail panel)
 
 ## Next steps
-- [ ] Check Docker is installed (`docker --version`); else Neo4j Desktop / Aura free
-- [ ] POC 2: start Neo4j 5, connect from Python
-- [ ] Decide first import slice (see "Findings" for sizes)
+- [ ] Write `docs/POC3-PLAN.md`, then POC 3: import (constraint on `identifier`, batch load nodes then relationships)
+- [ ] Decide import scope: full graph (315k nodes) is feasible; or a slice first
 
 ## Findings from POC 1
 - Download is open, no login: `https://cdn.learningcommons.org/knowledge-graph/v1.17.0/exports/{nodes,relationships}.jsonl` (367 MB + 626 MB). Gated datasets are NOT included.
@@ -34,6 +33,13 @@ POC 1 (data access) PASSED. Data v1.17.0 is downloaded to `data/v1.17.0/` (~1 GB
 - `data/` is ~1 GB; not a git repo yet, add `data/` to `.gitignore` if it becomes one.
 
 ## Session history
+### 2026-11-11 — POC 2: Neo4j up (PASSED)
+- Launched Docker Desktop (29.9.2, aarch64). Created `docker-compose.yml` (neo4j:5-community, APOC, heap 1G/2G, pagecache 1G, data in `./neo4j/data`), `.env` (random `NEO4J_PASSWORD`, git-ignored, chmod 600), `.venv` with `neo4j` driver 6.4.1 (works on Python 3.15).
+- `pocs/poc2/connect_test.py write|read|clean` — Bolt connect OK, `RETURN 1`, Neo4j 5.26.33, APOC 5.26.33, wrote a `:Poc2Check` node.
+- `docker compose restart neo4j` → node still present (persistence OK); check node deleted.
+- Browser endpoint http://localhost:7474 returns HTTP 200 (checked with curl, not opened visually).
+- Run it: `docker compose up -d`; `set -a; . ./.env; set +a` before using the Python scripts. Stop: `docker compose down` (data stays in `neo4j/data`).
+
 ### 2026-11-11 — ECC installed project-scope
 - `claude plugin marketplace add ./ECC --scope project` + `claude plugin install ecc@ecc --scope project`. Wrote `.claude/settings.json` (extraKnownMarketplaces → local `ECC/`, enabledPlugins ecc@ecc).
 - `ECC/` must stay (it is the marketplace source). 2 userConfig options unset.
