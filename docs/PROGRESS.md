@@ -3,18 +3,18 @@
 Running log for the Learning Commons KG → Neo4j dashboard. Plan: `PLAN.md`. Newest entries first.
 
 ## Current state
-POCs 1–3 PASSED. Neo4j 5.26.33 + APOC runs in Docker (`kg-neo4j`) holding the **full v1.17.0 graph** (315,434 nodes, 551,058 relationships, 549 MB), verified against the source files. Loader: `pocs/poc3/import_kg.py`; verifier: `pocs/poc3/verify_counts.py`.
+POCs 1–4 PASSED (queries in `pocs/poc4/queries.cypher`, all ≤ 20 ms). Neo4j 5.26.33 + APOC runs in Docker (`kg-neo4j`) holding the **full v1.17.0 graph** (315,434 nodes, 551,058 relationships, 549 MB), verified against the source files. Loader: `pocs/poc3/import_kg.py`; verifier: `pocs/poc3/verify_counts.py`.
 
 ## POC checklist
 - [x] 1. Data access (download JSONL, count by type) — passed 2026-11-11
 - [x] 2. Neo4j up (Docker, Python connect) — passed 2026-11-11
 - [x] 3. Import (full graph, counts match) — passed 2026-11-11
-- [ ] 4. Query (3 Cypher queries)
+- [x] 4. Query (3 Cypher queries) — passed 2026-11-11 (46/46)
 - [ ] 5. Visualize (neighborhood graph in Streamlit)
 - [ ] 6. Dashboard shell (counts, search, filter, detail panel)
 
 ## Next steps
-- [ ] Write `docs/POC4-PLAN.md`, then POC 4: three Cypher queries (standards by grade/domain, learning components behind a standard, prerequisite/progression path)
+- [ ] Write `docs/POC5-PLAN.md`, then POC 5: Streamlit neighborhood graph (color by entity type, capped at ~50–200 nodes) using the POC 4 queries
 
 ## Findings from POC 1
 - Download is open, no login: `https://cdn.learningcommons.org/knowledge-graph/v1.17.0/exports/{nodes,relationships}.jsonl` (367 MB + 626 MB). Gated datasets are NOT included.
@@ -32,6 +32,27 @@ POCs 1–3 PASSED. Neo4j 5.26.33 + APOC runs in Docker (`kg-neo4j`) holding the 
 - `data/` is ~1 GB; not a git repo yet, add `data/` to `.gitignore` if it becomes one.
 
 ## Session history
+### 2026-11-11 — POC 4: queries (PASSED, 46/46 checks)
+- Wrote `pocs/poc4/queries.cypher` (Q1 browse/count, Q2 count/components/reverse + `Find_standard` helper, Q3 anchors/progression/shortest) and `pocs/poc4/run_queries.py` (known-answer tests, independent JSONL cross-checks, 10-run latency, PROFILE). Output: `pocs/poc4/results.txt`. Run: `set -a; . ./.env; set +a; .venv/bin/python pocs/poc4/run_queries.py`.
+- Created 3 range indexes: `idx_framework_jur_subj` (StandardsFramework: jurisdiction, academicSubject), `idx_item_jurisdiction`, `idx_item_code` — all ONLINE. (Only needed for lookups; Q1 anchors on frameworks.)
+- Correctness: Wyoming SL.2.3 → 30 components (rows == count); Mississippi 8.F.4 and Wyoming 8.F.F.4.B both anchor to CCSS 8.F.B.4 and reach HSS-ID.C.7; ELA standard → anchors but none in progression; Q1 Wyoming ELA grade 2 = **103**, equal to the independent count from `nodes.jsonl`; Q3 subgraphs and shortest-path hops equal an independent BFS over `relationships.jsonl`.
+- **Bug found by the cross-check:** `apoc.path.subgraphAll` returns *every* relationship between the collected nodes (e.g. `relatesTo`: 8 extra edges), not just the traversed type. Fixed by filtering edges to `type(r) = 'buildsTowards'` in Q3.
+- Latency (median / max, warm): all queries ≤ 20 ms median; worst case Q1 on the largest framework (Arkansas Science, 5,542 items, no grade filter) 19.6 / 20.7 ms; no `AllNodesScan` anywhere. Node cap verified: depth 12 with `node_cap=50` returns exactly 50.
+- Findings for the UI:
+  - From CCSS 8.F.B.4 the progression only goes forward 1 hop but **backward 10 hops (90 nodes ≥3 hops)** — long chains are mostly prerequisites. Show both directions; default depth 3.
+  - A component can support standards across many jurisdictions (one example: 13 standards in 13 jurisdictions).
+  - Wyoming math has 2 frameworks (Adopted 366 standards vs 1,198 incl. a retired 2018 one) → default the UI to `status = 'Adopted'`.
+  - Q1 excludes 2,299 items with no `normalizedStatementType`.
+  - Two-step Q3 (anchors, then progression) lets the UI say "no progression data" for ELA/science/social studies.
+
+### 2026-11-11 — POC 4 planning
+- Wrote `docs/POC4-PLAN.md`. Explored the loaded graph to ground it:
+  - `buildsTowards` (757 edges) exists only between **Multi-State (Common Core) math** items; paths multiply fast (757 → 18,850 at depth 6, chains up to 12) → return subgraphs with depth/node caps, not paths.
+  - `hasStandardAlignment` (28,271) links state items (48 jurisdictions, 26,615 items) → 704 Multi-State items. So state standard → CCSS → progression is a 2-hop route; 15,223 state items reach it (e.g. Mississippi 8.F.4 → 8.F.B.4 → HSS-ID.C.7).
+  - Only ~15% of standards (29,531 / 191,696) have supporting LearningComponents.
+  - Hierarchy depth 1–8; grouping nodes often have no `name`/`statementCode`.
+- Not started: waiting for go-ahead to write `queries.cypher` + `run_queries.py`.
+
 ### 2026-11-11 — POC 3 planning
 - Committed POC 2 as `3c3607f`. Wrote `docs/POC3-PLAN.md` (full-graph import; constraints first, per-pattern relationship loads, slim relationship properties, idempotent MERGE).
 - Checked property names; all values are strings (5.5M checked), so no nested-value problems.

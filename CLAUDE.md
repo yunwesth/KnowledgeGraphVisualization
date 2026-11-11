@@ -6,10 +6,10 @@ Project directory (currently empty — no source files yet). Hand-written guidan
 ## Progress log
 
 ### Current state
-Goal: Neo4j + Streamlit MVP dashboard for the Learning Commons Knowledge Graph. Plan in `docs/PLAN.md`, detailed log in `docs/PROGRESS.md` (user asked for that file). POC 1 (data access) passed: v1.17.0 JSONL in `data/v1.17.0/` (315k nodes, 551k rels). POC 2 passed: Neo4j 5.26 + APOC running via `docker compose up -d` (password in git-ignored `.env`; `set -a; . ./.env; set +a` before Python scripts; `.venv` has the `neo4j` driver). POC 3 passed: full graph loaded (315,434 nodes / 551,058 rels) and verified; `python pocs/poc3/import_kg.py [--wipe]` reloads, `verify_counts.py` checks. Next: POC 4 (Cypher queries). ECC is installed project-scope only (`.claude/settings.json`; marketplace source is the local `ECC/` clone, so don't delete `ECC/`). Global ECC install was removed. Run `/reload-plugins` or restart to activate; 2 ECC userConfig options still unset (`/plugin configure ecc@ecc`).
+Goal: Neo4j + Streamlit MVP dashboard for the Learning Commons Knowledge Graph. Plan in `docs/PLAN.md`, detailed log in `docs/PROGRESS.md` (user asked for that file). POC 1 (data access) passed: v1.17.0 JSONL in `data/v1.17.0/` (315k nodes, 551k rels). POC 2 passed: Neo4j 5.26 + APOC running via `docker compose up -d` (password in git-ignored `.env`; `set -a; . ./.env; set +a` before Python scripts; `.venv` has the `neo4j` driver). POC 3 passed: full graph loaded (315,434 nodes / 551,058 rels) and verified; `python pocs/poc3/import_kg.py [--wipe]` reloads, `verify_counts.py` checks. POC 4 passed (46/46): the three dashboard queries live in `pocs/poc4/queries.cypher`, tested by `pocs/poc4/run_queries.py`; gotcha: `apoc.path.subgraphAll` returns all relationship types between nodes, filter edges by type. Next: POC 5 (Streamlit neighborhood graph). ECC is installed project-scope only (`.claude/settings.json`; marketplace source is the local `ECC/` clone, so don't delete `ECC/`). Global ECC install was removed. Run `/reload-plugins` or restart to activate; 2 ECC userConfig options still unset (`/plugin configure ecc@ecc`).
 
 ### Next steps
-- [ ] POC 4 queries (write `docs/POC4-PLAN.md` first; see `docs/PLAN.md`)
+- [ ] POC 5 visualization (write `docs/POC5-PLAN.md` first; see `docs/PLAN.md`)
 
 ### Gotchas / blockers
 - Import on node `identifier`; relationship `*EntityKey` hints vary but endpoints all resolve (see `docs/PROGRESS.md`).

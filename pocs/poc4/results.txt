@@ -1,0 +1,68 @@
+== setup: indexes
+   idx_framework_jur_subj: 0.00s
+   idx_item_jurisdiction: 0.00s
+   idx_item_code: 0.00s
+   index states: {'idx_framework_jur_subj': 'ONLINE', 'idx_item_code': 'ONLINE', 'idx_item_jurisdiction': 'ONLINE'}
+== loading independent cross-check data from JSONL ...
+== correctness
+   [PASS] Q2 Wyoming SL.2.3: count == 30  — count=30
+   [PASS] Q2 Wyoming SL.2.3: component rows == count  — rows=30
+   [PASS] Q2 components expose mastery key
+   [PASS] Q2 reverse: component -> includes Wyoming SL.2.3  — 13 standards across 13 jurisdictions
+   [PASS] Q2 standard without components: 0 rows, count 0
+   [PASS] Q3 Mississippi 8.F.4: anchors include 8.F.B.4  — anchors=['8.F.B.4']
+   [PASS] Q3 Mississippi 8.F.4: anchor is in progression
+   [PASS] Q3 Mississippi 8.F.4: forward set includes HSS-ID.C.7
+   [PASS] Q3 Wyoming 8.F.F.4.B: anchors include 8.F.B.4  — anchors=['8.F.B.4']
+   [PASS] Q3 Wyoming 8.F.F.4.B: anchor is in progression
+   [PASS] Q3 Wyoming 8.F.F.4.B: forward set includes HSS-ID.C.7
+   [PASS] Q3 both states share the same anchor
+   [PASS] Q3 ELA standard: no progression data  — 1 anchors, none in progression
+   [PASS] Q3 forward subgraph (depth 3) == independent BFS  — 9 nodes
+   [PASS] Q3 backward subgraph (depth 3) == independent BFS  — 16 nodes
+   [PASS] Q3 forward edges == independent buildsTowards edges (no relatesTo leakage)  — 10 edges
+   [PASS] Q3 backward edges == independent buildsTowards edges  — 25 edges
+   [PASS] Q3 shortest path hops == independent BFS distance  — hops=6, bfs=6
+   [PASS] Q3 depth 12, node_cap 50: truncated to the cap and < 2 s  — fwd=9 back=50 0.00s
+   [PASS] Q1 Wyoming ELA grade 2: count == independent JSONL count  — neo4j=103, jsonl=103
+   [PASS] Q1 browse rows == min(count, limit)  — rows=103
+   [PASS] Q1 every row is grade 2 and has an ancestor chain
+   [PASS] Q1 domain filter narrows the set (0 < n <= total)  — 'Speaking' -> 15
+   [PASS] Q1 status filter works (Adopted < all, Wyoming math has a retired framework)  — adopted=366, all=1198
+== latency (10 warm runs) and PROFILE
+   query            median ms   max ms    db hits  scans
+   Q1_browse                      5.7      6.0      6,966  ok
+   [PASS] latency Q1_browse: median<500ms and max<2s  — median=6ms max=6ms
+   [PASS] profile Q1_browse: no AllNodesScan
+   Q1_count                       2.6      4.5      6,553  ok
+   [PASS] latency Q1_count: median<500ms and max<2s  — median=3ms max=5ms
+   [PASS] profile Q1_count: no AllNodesScan
+   Q1_browse (Arkansas)          19.6     20.7     33,029  ok
+   [PASS] latency Q1_browse (Arkansas): median<500ms and max<2s  — median=20ms max=21ms
+   [PASS] profile Q1_browse (Arkansas): no AllNodesScan
+   Q1_count (Arkansas)            8.1     10.0     31,046  ok
+   [PASS] latency Q1_count (Arkansas): median<500ms and max<2s  — median=8ms max=10ms
+   [PASS] profile Q1_count (Arkansas): no AllNodesScan
+   Find_standard                  0.8      1.4        128  ok
+   [PASS] latency Find_standard: median<500ms and max<2s  — median=1ms max=1ms
+   [PASS] profile Find_standard: no AllNodesScan
+   Q2_count                       0.7      0.8         65  ok
+   [PASS] latency Q2_count: median<500ms and max<2s  — median=1ms max=1ms
+   [PASS] profile Q2_count: no AllNodesScan
+   Q2_components                  2.4      2.8        545  ok
+   [PASS] latency Q2_components: median<500ms and max<2s  — median=2ms max=3ms
+   [PASS] profile Q2_components: no AllNodesScan
+   Q2_reverse                     1.4      2.3         81  ok
+   [PASS] latency Q2_reverse: median<500ms and max<2s  — median=1ms max=2ms
+   [PASS] profile Q2_reverse: no AllNodesScan
+   Q3_anchors                     0.8      0.8         42  ok
+   [PASS] latency Q3_anchors: median<500ms and max<2s  — median=1ms max=1ms
+   [PASS] profile Q3_anchors: no AllNodesScan
+   Q3_progression                 4.2      5.0        339  ok
+   [PASS] latency Q3_progression: median<500ms and max<2s  — median=4ms max=5ms
+   [PASS] profile Q3_progression: no AllNodesScan
+   Q3_shortest                    1.0      1.8        145  ok
+   [PASS] latency Q3_shortest: median<500ms and max<2s  — median=1ms max=2ms
+   [PASS] profile Q3_shortest: no AllNodesScan
+
+RESULT: PASS — 46/46 checks passed
