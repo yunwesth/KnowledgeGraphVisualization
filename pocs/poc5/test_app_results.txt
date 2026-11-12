@@ -1,0 +1,24 @@
+[PASS] Default load: no exception  — 0.5s
+[PASS] Default load: Wyoming / Mathematics / 8 preselected
+[PASS] Default load: shows a focus node and relationship table
+[PASS] Sort by most connected: no exception
+[PASS] Sort by most connected: focus node has several neighbors  — 9 neighbors
+[PASS] agraph renderer: no exception
+[PASS] Hub: no exception
+[PASS] Hub: 'Hidden by caps' == total - shown  — shown 66 of 452, hidden 386
+[PASS] Hub: truncation warning displayed when hidden > 0
+[PASS] Caps 200/50: shows at least as many relationships  — 66 -> 116
+[PASS] Caps 200/50: rerun < 2 s (cached picker data, fresh neighborhood)  — 0.06s
+[PASS] Caps 10/5: shows fewer relationships  — 116 -> 11
+[PASS] Caps 10/5: neighbors <= 10
+[PASS] Re-center: no exception
+[PASS] Re-center: focus changed  — '1.OA.C.6 · Multi-State  (StandardsFrameworkItem)' -> 'Number Talk: Subtract 10 or More  (Activity)'
+[PASS] Re-center: Back button enabled
+[PASS] Back: returns to the previous focus
+[PASS] Deep link: no exception
+[PASS] Deep link: opens the requested LearningComponent  — Use a sentence frame to share an idea a…  (LearningComponent)
+[PASS] Deep link: cap from URL applied to the slider
+[PASS] Deep link: URL keeps label and id
+[PASS] Empty result set: no exception
+
+RESULT: PASS — 22/22 checks passed

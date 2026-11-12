@@ -10,11 +10,11 @@ POCs 1–4 PASSED (queries in `pocs/poc4/queries.cypher`, all ≤ 20 ms). Neo4j 
 - [x] 2. Neo4j up (Docker, Python connect) — passed 2026-11-11
 - [x] 3. Import (full graph, counts match) — passed 2026-11-11
 - [x] 4. Query (3 Cypher queries) — passed 2026-11-11 (46/46)
-- [ ] 5. Visualize (neighborhood graph in Streamlit)
+- [x] 5. Visualize (neighborhood graph in Streamlit)
 - [ ] 6. Dashboard shell (counts, search, filter, detail panel)
 
 ## Next steps
-- [ ] Write `docs/POC5-PLAN.md`, then POC 5: Streamlit neighborhood graph (color by entity type, capped at ~50–200 nodes) using the POC 4 queries
+- [ ] Write `docs/POC6-PLAN.md`, then build POC 6 (dashboard shell: counts, kg_search, filters, detail panel, progression viewer, attribution footer)
 
 ## Findings from POC 1
 - Download is open, no login: `https://cdn.learningcommons.org/knowledge-graph/v1.17.0/exports/{nodes,relationships}.jsonl` (367 MB + 626 MB). Gated datasets are NOT included.
@@ -32,6 +32,17 @@ POCs 1–4 PASSED (queries in `pocs/poc4/queries.cypher`, all ≤ 20 ms). Neo4j 
 - `data/` is ~1 GB; not a git repo yet, add `data/` to `.gitignore` if it becomes one.
 
 ## Session history
+### 2026-11-11 — POC 5 build + results
+- Built `pocs/poc5/` (app.py, graph_queries.py, graph_render.py). Tests: 49/49 queries, 22/22 app (AppTest). Browser screenshots in `pocs/poc5/screenshots/`.
+- Warm render ~0.6 s; cold first load ~6.8 s. Readable by type at 33 and 57 neighbors; at ~100 labels are small but shapes/colors distinguish types.
+- Bake-off: agraph renders (shapes/colors OK) but labels overlap, no fit/freeze control (screenshot 09); click-to-recenter NOT verified in a real browser (cross-origin iframe). Decision per plan rule: **pyvis default + selectbox/Re-center navigation**; agraph kept as an optional renderer.
+- Not reviewed: 200-neighbor hub screenshots (06-08); dark-theme white canvas accepted.
+
+### 2026-11-11 — POC 5 planning
+- Wrote `docs/POC5-PLAN.md`: neighborhood graph in Streamlit; honest per-type caps (shown + hidden == true count), color+shape by entity type, pyvis vs streamlit-agraph bake-off with a decision rule (agraph if it works and gives click events, else pyvis + selectbox).
+- Checked: `streamlit` 1.67.0, `pyvis` 0.3.2, `streamlit-agraph` 0.0.45 resolve on Python 3.15 (`pip install --dry-run`); not installed/imported yet.
+- Not started: waiting for go-ahead to install and build.
+
 ### 2026-11-11 — POC 4: queries (PASSED, 46/46 checks)
 - Wrote `pocs/poc4/queries.cypher` (Q1 browse/count, Q2 count/components/reverse + `Find_standard` helper, Q3 anchors/progression/shortest) and `pocs/poc4/run_queries.py` (known-answer tests, independent JSONL cross-checks, 10-run latency, PROFILE). Output: `pocs/poc4/results.txt`. Run: `set -a; . ./.env; set +a; .venv/bin/python pocs/poc4/run_queries.py`.
 - Created 3 range indexes: `idx_framework_jur_subj` (StandardsFramework: jurisdiction, academicSubject), `idx_item_jurisdiction`, `idx_item_code` — all ONLINE. (Only needed for lookups; Q1 anchors on frameworks.)

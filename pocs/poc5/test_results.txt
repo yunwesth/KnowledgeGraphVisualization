@@ -1,0 +1,53 @@
+fixtures: hub degree 686, LC supports 93 standards
+
+[PASS] Wyoming SL.2.3: 30 supporting components in the 'supports' group  — group={'type': 'supports', 'direction': 'in', 'total': 30, 'shown': 30, 'hidden': 0}
+[PASS] Wyoming SL.2.3: has a parent (hasChild incoming)
+[PASS] Wyoming SL.2.3: center flagged and styled label includes jurisdiction  — 'SL.2.3\nWyoming'
+[PASS] Wyoming SL.2.3: shown + hidden == independent total for every group  — 3 groups
+[PASS] Wyoming SL.2.3: per-type cap respected (<= 50)
+[PASS] Wyoming SL.2.3: node cap respected (<= 200 neighbors)  — 32 neighbors
+[PASS] Wyoming SL.2.3: every edge endpoint is a returned node
+[PASS] Wyoming SL.2.3: no duplicate edge ids
+[PASS] Wyoming SL.2.3: truncated flag matches hidden counts
+[PASS] Hub: all relationships counted (total == degree)  — groups total 686 vs degree 686
+[PASS] Hub: truncated at the default caps  — 57 of 686 shown
+[PASS] Hub: every relationship type still represented (round-robin)  — 9 groups
+[PASS] Hub (25/100): shown + hidden == independent total for every group  — 9 groups
+[PASS] Hub (25/100): per-type cap respected (<= 25)
+[PASS] Hub (25/100): node cap respected (<= 100 neighbors)  — 57 neighbors
+[PASS] Hub (25/100): every edge endpoint is a returned node
+[PASS] Hub (25/100): no duplicate edge ids
+[PASS] Hub (25/100): truncated flag matches hidden counts
+[PASS] Hub (25/30): shown + hidden == independent total for every group  — 9 groups
+[PASS] Hub (25/30): per-type cap respected (<= 25)
+[PASS] Hub (25/30): node cap respected (<= 30 neighbors)  — 30 neighbors
+[PASS] Hub (25/30): every edge endpoint is a returned node
+[PASS] Hub (25/30): no duplicate edge ids
+[PASS] Hub (25/30): truncated flag matches hidden counts
+[PASS] LearningComponent: supports group total equals its out-degree  — 93 vs 93
+[PASS] LearningComponent: neighbors span several jurisdictions  — 29 jurisdictions
+[PASS] LearningComponent: shown + hidden == independent total for every group  — 1 groups
+[PASS] LearningComponent: per-type cap respected (<= 50)
+[PASS] LearningComponent: node cap respected (<= 100 neighbors)  — 50 neighbors
+[PASS] LearningComponent: every edge endpoint is a returned node
+[PASS] LearningComponent: no duplicate edge ids
+[PASS] LearningComponent: truncated flag matches hidden counts
+[PASS] Lesson: neighbors include curriculum and standards labels  — labels=['Activity', 'Assessment', 'Lesson', 'LessonGrouping', 'StandardsFrameworkItem']
+[PASS] Lesson: shown + hidden == independent total for every group  — 5 groups
+[PASS] Lesson: per-type cap respected (<= 25)
+[PASS] Lesson: node cap respected (<= 100 neighbors)  — 19 neighbors
+[PASS] Lesson: every edge endpoint is a returned node
+[PASS] Lesson: no duplicate edge ids
+[PASS] Lesson: truncated flag matches hidden counts
+[PASS] Nonexistent node returns None
+[PASS] Unsafe label is rejected
+[PASS] Node with no code/name still gets a readable label (description fallback)  — 'Taking Informed Action\nNorth Carolina'
+[PASS] Label fallback with nothing at all falls back to the entity type
+[PASS] Every label has a color and a shape
+[PASS] No two labels share the same color+shape
+[PASS] Renderer: injected </script> / <img> from database text is neutralized
+[PASS] Renderer: stabilize-then-freeze physics hook injected
+[PASS] Renderer: legend lists only labels on screen
+[PASS] Latency: hub neighborhood at cap 200, median < 300 ms  — median=12ms max=14ms
+
+RESULT: PASS — 49/49 checks passed
