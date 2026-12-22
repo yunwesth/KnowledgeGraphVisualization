@@ -34,15 +34,16 @@ def _safe(text):
 def layout_params(n_nodes):
     """Spacing and label policy that scale with graph size (tuned against screenshots)."""
     return {
-        "gravity": -3000 - 110 * n_nodes,  # stronger repulsion for bigger graphs
-        "spring": 100 + n_nodes,
+        "gravity": -6000 - 160 * n_nodes,  # stronger repulsion for bigger graphs; labels are multi-line
+        "spring": 180 + n_nodes,
         "iterations": 300 if n_nodes <= 100 else 450,
         "font": 13 if n_nodes <= 40 else (11 if n_nodes <= 100 else 10),
         "hide_neighbor_labels": n_nodes > 120,  # tooltip still shows the full text
     }
 
 
-def to_pyvis_html(hood, height=620, edge_labels=False, stop_physics=True, inline_js=True, show_inner=False):
+def to_pyvis_html(hood, height=620, edge_labels=False, stop_physics=True, inline_js=True, show_inner=False,
+                  navigate=True):
     from pyvis.network import Network
 
     lp = layout_params(len(hood["nodes"]))
@@ -59,14 +60,21 @@ def to_pyvis_html(hood, height=620, edge_labels=False, stop_physics=True, inline
         color, shape, _ = _style(n["label"])
         hide_label = lp["hide_neighbor_labels"] and not n["is_center"]
         kwargs = dict(
-            label="" if hide_label else _safe(n["short"]),
+            label="" if hide_label else _safe(
+                n.get("compact", n["short"])
+                if not n["is_center"] and (n.get("hop") == 2 or len(hood["nodes"]) > 40)
+                else n["short"]
+            ),
             title=_safe(n["title"]),
             shape=shape,
-            size=38 if n["is_center"] else 18,
+            size=38 if n["is_center"] else (12 if n.get("hop") == 2 else 18),
             color={"background": color, "border": gq.CENTER_BORDER if n["is_center"] else "#555555"},
             borderWidth=5 if n["is_center"] else 1,
-            font={"size": 16 if n["is_center"] else lp["font"], "strokeWidth": 4, "strokeColor": "#ffffff"},
+            font={"size": 16 if n["is_center"] else (max(lp["font"] - 2, 8) if n.get("hop") == 2 else lp["font"]),
+                  "strokeWidth": 4, "strokeColor": "#ffffff"},
         )
+        if n.get("hop") == 2:
+            kwargs["shapeProperties"] = {"borderDashes": [3, 3]}
         if n["is_center"]:  # pin the focus node so the layout settles around it
             kwargs.update(x=0, y=0, fixed=True)
         net.add_node(n["eid"], **kwargs)
@@ -79,7 +87,7 @@ def to_pyvis_html(hood, height=620, edge_labels=False, stop_physics=True, inline
             label=e["type"] if edge_labels else "",
             title=e["type"],
             arrows="to",
-            color=gq.EDGE_COLOR,
+            color="#C8C8C8" if e.get("hop") == 2 else gq.EDGE_COLOR,  # lighter = to a second-hop node
             width=1,
             dashes=bool(e.get("inner")),  # dashed = edge between two neighbors
         )
@@ -111,15 +119,33 @@ def to_pyvis_html(hood, height=620, edge_labels=False, stop_physics=True, inline
         )
     )
     html = net.generate_html(notebook=False)
+    extra = ""
     if stop_physics:  # settle, then freeze: no endless jitter
-        stop = (
+        extra += (
             "network.once('stabilizationIterationsDone', function(){ "
             "network.setOptions({physics:{enabled:false}}); "
             "network.fit({animation:false}); "
             "network.moveTo({scale: network.getScale()*0.88, animation:false}); "  # room for labels
-            "window.__kgSettledAt = performance.now(); });\n return network;"
+            "window.__kgSettledAt = performance.now(); });\n"
         )
-        html = html.replace("return network;", stop, 1)
+    if navigate:  # click a neighbor -> post it to the kg_click component, which returns it to Python
+        targets = {
+            n["eid"]: [n["label"], n["identifier"]]
+            for n in hood["nodes"]
+            if not n["is_center"] and n.get("identifier") and n["label"] in gq.LABELS
+        }
+        data = json.dumps(targets).replace("<", "\\u003c")  # never let node text close the <script>
+        extra += (
+            f"window.KG_NAV = {data};\n"
+            "network.on('click', function(p){ "
+            "if(!p.nodes.length) return; var t = KG_NAV[p.nodes[0]]; if(!t) return; "
+            "try { window.parent.postMessage({kgNav: t}, '*'); } "
+            "catch(e) { window.__kgNavError = String(e); } });\n"
+            "network.on('hoverNode', function(){ network.canvas.body.container.style.cursor='pointer'; });\n"
+            "network.on('blurNode', function(){ network.canvas.body.container.style.cursor='default'; });\n"
+        )
+    if extra:
+        html = html.replace("return network;", extra + " return network;", 1)
     return html
 
 
@@ -174,10 +200,12 @@ def legend_html(hood):
         glyph = _SHAPE_GLYPH.get(shape, "●")
         parts.append(
             f'<span style="margin-right:18px;white-space:nowrap">'
-            f'<span style="color:{color};font-size:1.25em;text-shadow:0 0 1px #000">{glyph}</span> {label}</span>'
+            f'<span style="color:{color};font-size:1.25em;text-shadow:0 0 1px #000">{glyph}</span> {gq.TYPE_NAMES.get(label, label)}</span>'
         )
     parts.append(
         '<span style="margin-right:18px;white-space:nowrap"><b>Bold outline</b> = focus node</span>'
-        '<span style="white-space:nowrap">- - dashed = link between two neighbors</span>'
+        '<span style="margin-right:18px;white-space:nowrap">- - dashed = link between two neighbors</span>'
     )
+    if any(n.get("hop") == 2 for n in hood["nodes"]):
+        parts.append('<span style="white-space:nowrap">Small, dotted outline = 2nd hop (grandchild)</span>')
     return '<div style="line-height:2">' + "".join(parts) + "</div>"

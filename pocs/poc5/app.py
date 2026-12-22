@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import graph_queries as gq  # noqa: E402
@@ -17,8 +18,11 @@ import graph_render as gr  # noqa: E402
 
 st.set_page_config(page_title="Knowledge Graph neighborhood", layout="wide")
 
+# Bidirectional component: renders the pyvis graph and returns {label, identifier, nonce} on node click.
+kg_click = components.declare_component("kg_click", path=str(Path(__file__).resolve().parent / "kg_click"))
+
 GRADES = ["All", "PK", "K"] + [str(i) for i in range(1, 13)]
-HEIGHT = 620
+HEIGHT = 760
 
 
 @st.cache_resource
@@ -47,8 +51,9 @@ def degrees_for(ids):
 
 
 @st.cache_data(ttl=600)
-def hood_for(label, identifier, per_type, node_cap):
-    return gq.neighborhood(get_driver(), label, identifier, per_type, node_cap)
+def hood_for(label, identifier, per_type, node_cap, depth=1, second_per_parent=3):
+    return gq.neighborhood(get_driver(), label, identifier, per_type, node_cap,
+                           depth=depth, second_per_parent=second_per_parent)
 
 
 # ------------------------------------------------------------------ sidebar
@@ -83,8 +88,27 @@ def _qp_int(name, default, lo, hi):
         return default
 
 
-node_cap = st.sidebar.slider("Max neighbors shown", 10, 200, _qp_int("cap", 100, 10, 200), step=10)
-per_type = st.sidebar.slider("Max per relationship type", 5, 50, _qp_int("per", 25, 5, 50), step=5)
+DEPTH_OPTIONS = ["Neighbors (1 hop)", "Neighbors + their neighbors (2 hops)"]
+# Seed the widgets from the URL once per session; after that the widget keys own the values
+# (the URL is rewritten from them below, so a node click / shared link keeps the settings).
+st.session_state.setdefault("w_cap", _qp_int("cap", 100, 10, 200))
+st.session_state.setdefault("w_per", _qp_int("per", 25, 5, 50))
+st.session_state.setdefault("w_depth", DEPTH_OPTIONS[_qp_int("depth", 1, 1, 2) - 1])
+st.session_state.setdefault("w_sec", _qp_int("sec", 3, 1, 10))
+
+node_cap = st.sidebar.slider("Max neighbors shown", 10, 200, step=10, key="w_cap")
+per_type = st.sidebar.slider("Max per relationship type", 5, 50, step=5, key="w_per")
+depth_choice = st.sidebar.radio(
+    "Depth",
+    DEPTH_OPTIONS,
+    key="w_depth",
+    help="2 hops adds grandchildren: nodes connected to a shown neighbor (small, dotted outline)",
+)
+depth = 2 if depth_choice == DEPTH_OPTIONS[1] else 1
+second_per_parent = (
+    st.sidebar.slider("Max 2nd-hop nodes per neighbor", 1, 10, key="w_sec")
+    if depth == 2 else st.session_state["w_sec"]
+)
 renderer = st.sidebar.radio("Renderer", ["pyvis", "agraph"], help="agraph: click a node to re-center")
 edge_labels = st.sidebar.checkbox(
     "Show relationship names on edges", value=False, help="Always visible on hover; clutters large graphs"
@@ -124,26 +148,42 @@ if not ss.focus:
     st.stop()
 
 t0 = time.perf_counter()
-hood = hood_for(ss.focus["label"], ss.focus["identifier"], per_type, node_cap)
+hood = hood_for(ss.focus["label"], ss.focus["identifier"], per_type, node_cap, depth, second_per_parent)
 if hood is None:
     st.error("That node no longer exists.")
     st.stop()
 center = hood["center"]
-st.query_params.update({"label": ss.focus["label"], "id": ss.focus["identifier"]})  # keep URL shareable
+st.query_params.update({  # keep URL shareable; graph settings ride along so a node click keeps them
+    "label": ss.focus["label"], "id": ss.focus["identifier"],
+    "cap": str(node_cap), "per": str(per_type), "depth": str(depth), "sec": str(second_per_parent),
+})
 
 top = st.columns([6, 1])
-top[0].subheader(center["short"].replace("\n", " · ") + f"  ({center['label']})")
+p = center["props"]
+what = gq.summary(p, center["label"])
+heading = center["short"].split("\n")[0]
+heading += " · " + (p.get("jurisdiction") or (what if len(what) <= 80 else what[:79] + "…") or "")
+top[0].subheader(heading.rstrip(" ·"))
 if top[1].button("← Back", disabled=not ss.history):
     ss.focus = ss.history.pop()
     st.rerun()
-st.caption(center["title"].split("\n", 1)[-1][:400])
+grades = p.get("gradeLevel")
+grades = ", ".join(grades) if isinstance(grades, list) else grades
+meta = " · ".join(x for x in (p.get("academicSubject"), f"Grade {grades}" if grades else None) if x)
+if meta:
+    st.caption(meta)
+body = p.get("description") or p.get("name")
+if body:
+    st.text(body[:600])  # st.text: database text is never interpreted as Markdown
 
 total_rels = sum(g["total"] for g in hood["groups"])
 shown_rels = sum(g["shown"] for g in hood["groups"])
-m1, m2, m3 = st.columns(3)
-m1.metric("Neighbors shown", hood["neighbor_count"])
-m2.metric("Relationships shown", f"{shown_rels} of {total_rels}")
-m3.metric("Hidden by caps", total_rels - shown_rels)
+mcols = st.columns(4 if depth == 2 else 3)
+mcols[0].metric("Neighbors shown", hood["neighbor_count"])
+mcols[1].metric("Relationships shown", f"{shown_rels} of {total_rels}")
+mcols[2].metric("Hidden by caps", total_rels - shown_rels)
+if depth == 2:
+    mcols[3].metric("2nd-hop nodes shown", hood["second_count"])
 if hood["truncated"]:
     st.warning(
         f"Showing {shown_rels} of {total_rels} relationships. "
@@ -154,11 +194,23 @@ if len(hood["nodes"]) == 1:
     st.info("This node has no neighbors to draw.")
 elif renderer == "pyvis":
     # HTML is built from our own template + sanitized database text (see graph_render._safe)
-    st.iframe(
-        gr.to_pyvis_html(hood, height=HEIGHT, edge_labels=edge_labels, show_inner=show_inner),
-        width="stretch",
-        height=HEIGHT + 10,
+    st.caption("Click a neighbor in the graph to re-center on it (← Back returns).")
+    clicked = kg_click(
+        html=gr.to_pyvis_html(hood, height=HEIGHT, edge_labels=edge_labels, show_inner=show_inner),
+        height=HEIGHT,
+        key="kg_click",
+        default=None,
     )
+    if (
+        isinstance(clicked, dict)
+        and clicked.get("nonce") != ss.last_click
+        and clicked.get("label") in gq.LABELS  # allowlist: never trust the browser's label
+        and isinstance(clicked.get("identifier"), str)
+    ):
+        ss.last_click = clicked["nonce"]
+        if (clicked["label"], clicked["identifier"]) != (ss.focus["label"], ss.focus["identifier"]):
+            go(clicked["label"], clicked["identifier"])
+            st.rerun()
 else:
     from streamlit_agraph import agraph
 
@@ -192,7 +244,7 @@ with right:
         pick = st.selectbox(
             "Neighbor",
             range(len(neighbors)),
-            format_func=lambda i: f"{neighbors[i]['short'].replace(chr(10), ' · ')}  [{neighbors[i]['label']}]",
+            format_func=lambda i: f"{neighbors[i]['short'].replace(chr(10), ' · ')}",
             label_visibility="collapsed",
         )
         if st.button("Re-center on this neighbor"):

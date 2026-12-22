@@ -107,7 +107,7 @@ dl.query_params["id"] = _lc
 dl.query_params["cap"] = "30"
 dl.run()
 check("Deep link: no exception", not dl.exception)
-check("Deep link: opens the requested LearningComponent", "(LearningComponent)" in dl.subheader[0].value,
+check("Deep link: opens the requested LearningComponent", dl.subheader[0].value.startswith("Learning component"),
       dl.subheader[0].value)
 check("Deep link: cap from URL applied to the slider", widget(dl, "slider", "Max neighbors shown").value == 30)
 check("Deep link: URL keeps label and id", dl.query_params["id"] == [_lc] or dl.query_params["id"] == _lc)

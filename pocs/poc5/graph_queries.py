@@ -6,6 +6,7 @@ placed in Cypher (a label is required to use the per-label `identifier` index).
 """
 import os
 import re
+import textwrap
 from collections import defaultdict
 from pathlib import Path
 
@@ -82,28 +83,55 @@ def check_label(label):
 
 
 # --------------------------------------------------------------- label helpers
-def node_label(props, label):
-    """Short on-graph label. Standards show jurisdiction too, since codes repeat across states."""
-    code = props.get("statementCode")
-    name = props.get("name")
-    desc = (props.get("description") or "").strip().replace("\n", " ")
-    if code:
-        text = code
-    elif name:
-        text = name if len(name) <= 40 else name[:39] + "…"
-    elif desc:
-        text = desc if len(desc) <= 40 else desc[:39] + "…"
-    else:
-        text = label
-    jurisdiction = props.get("jurisdiction")
-    if label == "StandardsFrameworkItem" and jurisdiction:
-        text = f"{text}\n{jurisdiction}"
-    return text
+TYPE_NAMES = {
+    "StandardsFramework": "Standards framework",
+    "StandardsFrameworkItem": "Standard",
+    "LearningComponent": "Learning component",
+    "MasteryThreshold": "Mastery threshold",
+    "LessonGrouping": "Lesson group",
+    "GuidanceFramework": "Guidance framework",
+    "GuidanceFrameworkItem": "Guidance",
+}
+
+
+def type_name(props, label):
+    """Plain-English kind of a node; prefers the data's own word (e.g. "Unit", "Standard Grouping")."""
+    own = None
+    if label in ("StandardsFrameworkItem", "GuidanceFrameworkItem"):
+        own = props.get("statementType")
+    elif label == "LessonGrouping":
+        own = props.get("curriculumLabel")
+    return own or TYPE_NAMES.get(label, label)
+
+
+def summary(props, label):
+    """One-line "what is it": name, else description; mastery thresholds have neither."""
+    if label == "MasteryThreshold":
+        gl = props.get("gradeLevel")
+        parts = []
+        if gl:
+            parts.append("grade " + (", ".join(gl) if isinstance(gl, list) else str(gl)))
+        if props.get("alignedItemCount"):
+            parts.append(f"{props['alignedItemCount']} test items")
+        return ", ".join(parts)
+    return " ".join(str(props.get("name") or props.get("description") or "").split())
+
+
+def node_label(props, label, lines=2, width=26):
+    """On-graph label: kind (+ code), then what it is. Standards add jurisdiction (codes repeat)."""
+    head = type_name(props, label)
+    if props.get("statementCode"):
+        head = f"{head} {props['statementCode']}"
+    out = [head]
+    out += textwrap.wrap(summary(props, label), width=width, max_lines=lines, placeholder="…")
+    if label == "StandardsFrameworkItem" and props.get("jurisdiction"):
+        out.append(props["jurisdiction"])
+    return "\n".join(out)
 
 
 def node_tooltip(props, label):
     """Plain-text hover tooltip (vis-network renders title strings as text)."""
-    lines = [label]
+    lines = [type_name(props, label)]
     for key in ("statementCode", "name", "jurisdiction", "academicSubject", "statementType"):
         if props.get(key):
             lines.append(f"{key}: {props[key]}")
@@ -125,14 +153,20 @@ def _node_dict(node, is_center=False):
         "identifier": props.get("identifier"),
         "props": props,
         "short": node_label(props, label),
+        "compact": node_label(props, label, lines=1, width=22),
         "title": node_tooltip(props, label),
         "is_center": is_center,
     }
 
 
 # ----------------------------------------------------------------- neighborhood
-def neighborhood(driver, label, identifier, per_type_cap=25, node_cap=100, max_inner_edges=300):
-    """1-hop neighborhood of one node with honest, per-(type, direction) truncation.
+def neighborhood(driver, label, identifier, per_type_cap=25, node_cap=100, max_inner_edges=300,
+                 depth=1, second_per_parent=3, second_node_cap=150):
+    """1-hop (or, with depth=2, 2-hop) neighborhood of one node with honest, per-(type, direction) truncation.
+
+    depth=2 additionally pulls up to `second_per_parent` further nodes per shown neighbor
+    (never the center or another shown neighbor), at most `second_node_cap` in total.
+    Those nodes have hop == 2 and their edges have hop == 2; hop-1 caps/groups are unchanged.
 
     Returns None if the node does not exist. Otherwise a dict:
       center, nodes (incl. center), edges, groups[{type, direction, total, shown, hidden}],
@@ -209,6 +243,38 @@ def neighborhood(driver, label, identifier, per_type_cap=25, node_cap=100, max_i
                     {"id": r["id"], "source": r["s"], "target": r["e"], "type": r["t"], "inner": True},
                 )
 
+        for nd in nodes.values():
+            nd["hop"] = 0 if nd["is_center"] else 1
+        second_ids = set()
+        if depth >= 2 and neighbor_ids:
+            exclude = list(neighbor_ids | {center["eid"]})
+            rows2 = s.run(
+                "UNWIND $eids AS eid "
+                "MATCH (a) WHERE elementId(a) = eid "
+                "CALL (a) { "
+                "  MATCH (a)-[r]-(b) WHERE NOT elementId(b) IN $exclude "
+                "  RETURN r, b ORDER BY b.identifier LIMIT $per_parent } "
+                "RETURN eid, r, b",
+                eids=list(neighbor_ids),
+                exclude=exclude,
+                per_parent=second_per_parent,
+            )
+            for r in rows2:
+                b, rel = r["b"], r["r"]
+                if b.element_id not in nodes:
+                    if len(second_ids) >= second_node_cap:
+                        continue
+                    nodes[b.element_id] = _node_dict(b)
+                    nodes[b.element_id]["hop"] = 2
+                    second_ids.add(b.element_id)
+                start = rel.start_node.element_id
+                edges.setdefault(
+                    rel.element_id,
+                    {"id": rel.element_id, "source": start,
+                     "target": rel.end_node.element_id, "type": rel.type,
+                     "inner": False, "hop": 2},
+                )
+
     out_groups = [
         {
             "type": g["type"],
@@ -225,6 +291,7 @@ def neighborhood(driver, label, identifier, per_type_cap=25, node_cap=100, max_i
         "edges": list(edges.values()),
         "groups": out_groups,
         "neighbor_count": len(neighbor_ids),
+        "second_count": len(second_ids),
         "truncated": any(g["hidden"] > 0 for g in out_groups),
     }
 

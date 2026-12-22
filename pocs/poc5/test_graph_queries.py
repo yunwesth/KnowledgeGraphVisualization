@@ -165,6 +165,41 @@ check("Renderer: stabilize-then-freeze physics hook injected", "stabilizationIte
 check("Renderer: legend lists only labels on screen",
       "Lesson" in gr.legend_html(fake) and "Misconception" not in gr.legend_html(fake))
 
+# ------------------------------------------------------------------ 2-hop depth
+h1 = gq.neighborhood(driver, "StandardsFrameworkItem", hub_id, depth=1)
+h2 = gq.neighborhood(driver, "StandardsFrameworkItem", hub_id, depth=2, second_per_parent=2, second_node_cap=40)
+ids2 = {n["eid"] for n in h2["nodes"]}
+hop1_ids = {n["eid"] for n in h1["nodes"] if not n["is_center"]}
+hop2_nodes = [n for n in h2["nodes"] if n["hop"] == 2]
+check("Depth 1: no second-hop nodes", h1["second_count"] == 0 and all(n["hop"] <= 1 for n in h1["nodes"]))
+check("Depth 2: keeps the same center + hop-1 neighbors as depth 1",
+      {n["eid"] for n in h2["nodes"] if n["hop"] == 1} == hop1_ids)
+check("Depth 2: adds second-hop nodes, count matches", len(hop2_nodes) > 0 and h2["second_count"] == len(hop2_nodes))
+check("Depth 2: second-hop cap respected", len(hop2_nodes) <= 40)
+check("Depth 2: second-hop nodes are never the center or a hop-1 neighbor",
+      all(n["eid"] not in hop1_ids and not n["is_center"] for n in hop2_nodes))
+check("Depth 2: no dangling edges", all(e["source"] in ids2 and e["target"] in ids2 for e in h2["edges"]))
+check("Depth 2: hop-1 relationship groups unchanged", h2["groups"] == h1["groups"])
+hop2_edges = [e for e in h2["edges"] if e.get("hop") == 2]
+check("Depth 2: every second-hop node is reached by a hop-2 edge",
+      {n["eid"] for n in hop2_nodes} <= {x for e in hop2_edges for x in (e["source"], e["target"])})
+check("Depth 2: render marks 2nd hop in legend", "2nd hop" in gr.legend_html(h2) and "2nd hop" not in gr.legend_html(h1))
+
+# ------------------------------------------------------------- click navigation
+nav_html = gr.to_pyvis_html(h2, inline_js=False)
+nav_map = re.search(r"window\.KG_NAV = (\{.*?\});\n", nav_html, re.S)
+check("Click nav: handler injected and posts to the component (no top navigation)",
+      nav_map is not None and "network.on('click'" in nav_html and "postMessage({kgNav: t}" in nav_html
+      and "location.assign" not in nav_html)
+check("Click nav: center is not clickable, every other node is mapped",
+      nav_map is not None and h2["center"]["eid"] not in nav_map.group(1)
+      and nav_map.group(1).count('"StandardsFrameworkItem"') + nav_map.group(1).count('"Activity"') > 0)
+check("Click nav: navigate=False omits the handler", "KG_NAV" not in gr.to_pyvis_html(h2, inline_js=False, navigate=False))
+check("Click nav: injected </script> in an identifier cannot break out of the page",
+      "</script>evil" not in gr.to_pyvis_html(
+          {**fake, "nodes": [fake["nodes"][0], {**fake["nodes"][1], "identifier": "</script>evil"}]},
+          inline_js=False))
+
 # ---------------------------------------------------------------------- latency
 times = []
 gq.neighborhood(driver, "StandardsFrameworkItem", hub_id, per_type_cap=50, node_cap=200)
